@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reliance Foundation | Event Lab Coordinator</title>
+  <meta name="description" content="Centralized internal platform for Reliance Foundation event coordination, transport logging, and turnout analytics.">
+  <!-- Fonts & Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Lock Screen for Internal Security -->
+  <div id="lockScreen" class="lock-screen">
+    <div class="lock-container">
+      <div class="lock-logo"><i class="fas fa-shield-halved"></i> RF Event Lab</div>
+      <div class="lock-subtitle">Internal Stakeholder Portal — Authorization Required</div>
+      <div class="passcode-input-group">
+        <label for="passcode" style="text-align: center; margin-bottom: 0.5rem;">Enter Coordinates Passcode</label>
+        <input type="password" id="passcode" class="passcode-input" placeholder="••••" maxlength="4" autofocus autocomplete="off">
+        <div id="errorMsg" class="error-msg"></div>
+        <button id="btnLogin" class="btn btn-primary btn-login">Authorize</button>
+      </div>
+      <div style="font-size:0.75rem; color:var(--text-secondary); margin-top:2rem;">
+        Note: Use code '1932' to access the coordination dashboard.
+      </div>
+    </div>
+  </div>
+
+  <!-- Sidebar Navigation -->
+  <aside>
+    <div class="sidebar-header">
+      <h1>RF Event Lab</h1>
+      <span>NMACC Portal</span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-item active" data-tab="dashboard">
+        <i class="fas fa-chart-line"></i> Dashboard
+      </div>
+      <div class="nav-item" data-tab="ngos">
+        <i class="fas fa-handshake"></i> NGOs & Transport
+      </div>
+      <div class="nav-item" data-tab="checklists">
+        <i class="fas fa-list-check"></i> Checklists
+      </div>
+      <div class="nav-item" data-tab="whatsapp">
+        <i class="fab fa-whatsapp"></i> WhatsApp Integration
+      </div>
+      <div class="nav-item" data-tab="contacts">
+        <i class="fas fa-address-book"></i> Service Contacts
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <div>Reliance Foundation © 2026</div>
+      <div style="font-size: 0.65rem; margin-top: 0.25rem; color: var(--accent-coral);">Internal Stakeholders Only</div>
+    </div>
+  </aside>
+
+  <!-- Main View Area -->
+  <main>
+    <header>
+      <div class="header-title">
+        <h2 id="currentTabTitle">Emotions Lab Event</h2>
+        <p id="eventDateHeader">Loading Date...</p>
+      </div>
+      <div class="header-actions">
+        <span class="badge badge-coral"><i class="fas fa-location-dot"></i> NMACC Venue</span>
+        <button class="btn btn-secondary" onclick="sessionStorage.removeItem('rf_authorized'); window.location.reload();">
+          <i class="fas fa-sign-out-alt"></i> Lock Portal
+        </button>
+      </div>
+    </header>
+
+    <!-- ------------------------------------------------------------ -->
+    <!-- DASHBOARD TAB CONTENT -->
+    <!-- ------------------------------------------------------------ -->
+    <div id="dashboardTab" class="tab-content active">
+      <!-- Top Overview Stats -->
+      <div class="grid-3">
+        <div class="card">
+          <div class="stat-container">
+            <div>
+              <div class="stat-label">Committed Children Target</div>
+              <div class="stat-value" id="dashTotalTarget">150</div>
+            </div>
+            <i class="fas fa-users-line fa-2x" style="color: var(--accent-blue);"></i>
+          </div>
+          <div style="font-size:0.75rem; color:var(--text-secondary);">Expected attendance across 4 registered NGOs.</div>
+        </div>
+
+        <div class="card">
+          <div class="stat-container">
+            <div>
+              <div class="stat-label">Actual Turnout Present</div>
+              <div class="stat-value" id="dashTotalCheckedIn" style="color: var(--accent-green);">0</div>
+            </div>
+            <i class="fas fa-user-check fa-2x" style="color: var(--accent-green);"></i>
+          </div>
+          <div style="font-size:0.75rem; color:var(--text-secondary);">Active headcount arrived at NMACC.</div>
+        </div>
+
+        <div class="card">
+          <div class="stat-container">
+            <div>
+              <div class="stat-label">Remaining Variance</div>
+              <div class="stat-value" id="dashRemaining" style="color: var(--accent-coral);">0</div>
+            </div>
+            <i class="fas fa-user-minus fa-2x" style="color: var(--accent-coral);"></i>
+          </div>
+          <div style="font-size:0.75rem; color:var(--text-secondary);">Remaining turnout expected or missing.</div>
+        </div>
+      </div>
+
+      <!-- Main Dashboard Grid -->
+      <div class="grid-main-sidebar">
+        <!-- Main Area: NGO Turnout Progress -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title"><i class="fas fa-chart-bar"></i> NGO Attendance & Status</h3>
+            <span class="badge badge-blue">Reconciled Live</span>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>NGO Name</th>
+                  <th>Committed</th>
+                  <th>Actual Turnout</th>
+                  <th>Turnout rate (%)</th>
+                  <th>Transport Status</th>
+                </tr>
+              </thead>
+              <tbody id="dashNgoList">
+                <!-- Injected via JavaScript -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Sidebar Area: Progress Ring & Status -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title"><i class="fas fa-circle-notch"></i> Total Completion</h3>
+          </div>
+          <div class="progress-ring-container">
+            <svg class="progress-ring" width="140" height="140">
+              <defs>
+                <linearGradient id="progress-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="var(--accent-blue)" />
+                  <stop offset="100%" stop-color="var(--accent-purple)" />
+                </linearGradient>
+              </defs>
+              <circle class="progress-ring-circle-bg" cx="70" cy="70" r="58"></circle>
+              <circle id="progressRingCircle" class="progress-ring-circle" cx="70" cy="70" r="58"></circle>
+            </svg>
+            <div class="progress-ring-text">
+              <div class="progress-ring-number" id="progressPercentageText">0%</div>
+              <div class="progress-ring-label">of Target</div>
+            </div>
+          </div>
+          <div style="font-size:0.8rem; text-align:center; color:var(--text-secondary);">
+            Tracking success rate relative to the 150 children target.
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Transport & Checklists -->
+      <div class="grid-main-sidebar">
+        <!-- Live Buses -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title"><i class="fas fa-map-location-dot"></i> Live Bus Tracking</h3>
+            <span class="badge badge-purple">4 routes active</span>
+          </div>
+          <div class="grid-2" style="gap:1rem;">
+            <div class="map-mock">
+              <div class="map-line"></div>
+              <div class="map-dot" style="top:30%; left:20%;" title="Bus C (En route)"></div>
+              <div class="map-dot" style="top:50%; left:12%;" title="Bus D (En route)"></div>
+              <div class="map-dot nmacc" title="NMACC (Venue)"></div>
+              <div class="map-legend"><i class="fas fa-circle" style="color:var(--accent-coral);"></i> NMACC Venue</div>
+            </div>
+            <div id="dashBusList" style="display:flex; flex-direction:column; gap:0.75rem;">
+              <!-- Injected via JavaScript -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Upcoming Checklist -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title"><i class="fas fa-list-check"></i> Pending Actions</h3>
+            <a class="badge badge-coral" style="text-decoration:none; cursor:pointer;" onclick="document.querySelector('[data-tab=checklists]').click();">View All</a>
+          </div>
+          <div id="dashChecklistList" style="display:flex; flex-direction:column; gap:0.75rem;">
+            <!-- Injected via JavaScript -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Schedule of Events -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title"><i class="fas fa-calendar-day"></i> NMACC Sessions Schedule</h3>
+          <span class="badge badge-green">On Schedule</span>
+        </div>
+        <div id="dashSessionList" style="display:flex; flex-direction:column; gap:1rem;">
+          <!-- Injected via JavaScript -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ------------------------------------------------------------ -->
+    <!-- NGOs & TRANSPORT TAB CONTENT -->
+    <!-- ------------------------------------------------------------ -->
+    <div id="ngosTab" class="tab-content">
+      <!-- Gap Analysis Stats Banner -->
+      <div class="grid-3">
+        <div class="card" style="border-color: rgba(56, 189, 248, 0.2);">
+          <div class="stat-container">
+            <div>
+              <div class="stat-label">Total Committed</div>
+              <div class="stat-value" id="ngoCommittedSum">0</div>
+            </div>
+            <i class="fas fa-circle-nodes fa-2x" style="color:var(--accent-blue);"></i>
+          </div>
+          <div style="font-size:0.75rem; color:var(--text-secondary);">Committed turnout target from all registered NGOs.</div>
+        </div>
+
+        <div class="card" style="border-color: rgba(16, 185, 129, 0.2);">
+          <div class="stat-container">
+            <div>
+              <div class="stat-label">Actual Checked-In</div>
+              <div class="stat-value" id="ngoActualSum" style="color: var(--accent-green);">0</div>
+            </div>
+            <i class="fas fa-circle-check fa-2x" style="color:var(--accent-green);"></i>
+          </div>
+          <div style="font-size:0.75rem; color:var(--text-secondary);">Current reconciled children inside the NMACC complex.</div>
+        </div>
+
+        <div class="card" style="border-color: rgba(249, 115, 22, 0.2);">
+          <div class="stat-container">
+            <div>
+              <div class="stat-label">Variance Performance</div>
+              <div class="stat-value" id="ngoVariancePercent" style="color:var(--accent-coral);">0%</div>
+            </div>
+            <div id="ngoGapIndicator" style="font-weight:700; font-size:0.95rem; color:var(--accent-coral);">Gap: 0</div>
+          </div>
+          <div style="font-size:0.75rem; color:var(--text-secondary);">Real-time monitoring of attendance variance.</div>
+        </div>
+      </div>
+
+      <!-- NGO List Table -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title"><i class="fas fa-handshake"></i> Registered NGO Roster</h3>
+          <button class="btn btn-primary" onclick="openAddNgoModal()">
+            <i class="fas fa-plus"></i> Register NGO
+          </button>
+        </div>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>NGO Name</th>
+                <th>POC & Contact</th>
+                <th>Pick-up Address</th>
+                <th>Committed</th>
+                <th>Actual Attendance</th>
+                <th>Transport Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="ngoTableBody">
+              <!-- Injected via JavaScript -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Transport Coordination -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title"><i class="fas fa-bus-simple"></i> Bus Allocations & Routes</h3>
+          <span class="badge badge-purple">Live Route Status updates automatically syncs NGO status</span>
+        </div>
+        <div class="grid-2" id="transportRoster">
+          <!-- Injected via JavaScript -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ------------------------------------------------------------ -->
+    <!-- CHECKLISTS TAB CONTENT -->
+    <!-- ------------------------------------------------------------ -->
+    <div id="checklistsTab" class="tab-content">
+      <div class="alert-banner">
+        <i class="fas fa-circle-exclamation"></i>
+        <div>
+          <strong>Coordination Notice:</strong> Update tasks as coordinators accomplish their items. This checklist helps reconcile safety, F&B, and security standards before closure reporting.
+        </div>
+      </div>
+
+      <div class="grid-2" id="checklistsContainer">
+        <!-- Injected via JavaScript (Planning, Safety/Transport, F&B, Execution/Closure) -->
+      </div>
+
+      <!-- Do's & Don'ts Panel -->
+      <div class="card">
+        <div class="card-header" style="border-bottom: 1px solid var(--card-border); padding-bottom: 0.5rem;">
+          <h3 class="card-title"><i class="fas fa-clipboard-question"></i> Event Safeguarding Do’s and Don’ts</h3>
+          <span class="badge badge-coral">Child Protection & Safety Policy</span>
+        </div>
+        <div class="rules-container">
+          <div>
+            <h4 style="color:var(--accent-green); font-size:1rem; margin-bottom:1rem;"><i class="fas fa-thumbs-up"></i> Critical Do’s</h4>
+            <div id="dosContainer" class="rule-list">
+              <!-- Injected via JavaScript -->
+            </div>
+          </div>
+          <div>
+            <h4 style="color:var(--accent-red); font-size:1rem; margin-bottom:1rem;"><i class="fas fa-thumbs-down"></i> Critical Don’ts</h4>
+            <div id="dontsContainer" class="rule-list">
+              <!-- Injected via JavaScript -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ------------------------------------------------------------ -->
+    <!-- WHATSAPP INTEGRATION TAB CONTENT -->
+    <!-- ------------------------------------------------------------ -->
+    <div id="whatsappTab" class="tab-content">
+      <div class="grid-main-sidebar">
+        <!-- Coordinator Control Panel -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title"><i class="fab fa-whatsapp"></i> WhatsApp Coordination Template Hub</h3>
+            <span class="badge badge-green">Internal Broadcasts</span>
+          </div>
+          <p style="font-size:0.85rem; color:var(--text-secondary); margin-top:-0.5rem;">
+            Generate template-based updates pulling live system data. Send alerts directly to coordination groups via WhatsApp Web or copy generated text.
+          </p>
+
+          <div style="display:flex; flex-direction:column; gap:1.25rem; margin-top:0.5rem;">
+            <div class="form-group">
+              <label for="waTemplateSelect">1. Select Message Template</label>
+              <select id="waTemplateSelect">
+                <option value="">-- Select Template --</option>
+                <!-- Injected via JavaScript -->
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="waTargetSelect">2. Select Target NGO / Route</label>
+              <select id="waTargetSelect">
+                <option value="">-- Select Target NGO --</option>
+                <!-- Injected via JavaScript -->
+              </select>
+            </div>
+
+            <div style="display:flex; gap:1rem; margin-top:0.5rem;">
+              <button class="btn btn-primary" id="btnSendWa" style="flex:1;" disabled>
+                <i class="fab fa-whatsapp"></i> Broadcast via WhatsApp
+              </button>
+              <button class="btn btn-secondary" id="btnCopyWa" style="flex:1;">
+                <i class="far fa-copy"></i> Copy Message
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chat Simulator Preview -->
+        <div class="card" style="gap:1rem;">
+          <div class="card-header">
+            <h3 class="card-title"><i class="fas fa-desktop"></i> Live Message Preview</h3>
+          </div>
+          <div class="whatsapp-chat-preview">
+            <div class="whatsapp-chat-header">
+              <div class="whatsapp-avatar">RF</div>
+              <div class="whatsapp-chat-info">
+                <span class="whatsapp-chat-name">Internal Coordination Group</span>
+                <span class="whatsapp-chat-status">online</span>
+              </div>
+            </div>
+            <div class="whatsapp-chat-messages">
+              <div class="whatsapp-bubble outgoing" id="waPreviewBubble">
+                Please select both a message template and a target NGO above to generate a message preview.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ------------------------------------------------------------ -->
+    <!-- CONTACTS TAB CONTENT -->
+    <!-- ------------------------------------------------------------ -->
+    <div id="contactsTab" class="tab-content">
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title"><i class="fas fa-address-book"></i> Central Service Coordinator Registry</h3>
+          <button class="btn btn-primary" onclick="openAddContactModal()">
+            <i class="fas fa-plus"></i> Add Contact
+          </button>
+        </div>
+        <p style="font-size:0.85rem; color:var(--text-secondary); margin-top:-0.5rem;">
+          Central phonebook for transport, security, food catering, volunteers, and emergency medical officers. Click Call or Email to connect.
+        </p>
+        <div class="contact-grid" id="contactsGrid">
+          <!-- Injected via JavaScript -->
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ------------------------------------------------------------ -->
+  <!-- MODAL: EDIT NGO STATS -->
+  <!-- ------------------------------------------------------------ -->
+  <div id="editNgoModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Update NGO Details: <span id="editNgoName" style="color: var(--accent-blue);"></span></h3>
+        <button class="modal-close" onclick="closeEditNgoModal()">&times;</button>
+      </div>
+      <form id="editNgoForm" style="display:flex; flex-direction:column; gap:1rem;">
+        <div class="form-group">
+          <label for="editNgoCommitted">Committed Children Count</label>
+          <input type="number" id="editNgoCommitted" required min="0">
+        </div>
+        <div class="form-group">
+          <label for="editNgoActual">Actual Turnout Present</label>
+          <input type="number" id="editNgoActual" required min="0">
+        </div>
+        <div class="form-group">
+          <label for="editNgoStatus">Transport & Arrival Status</label>
+          <select id="editNgoStatus" required>
+            <option value="En Route to NGO">En Route to NGO</option>
+            <option value="En Route to NMACC">En Route to NMACC</option>
+            <option value="Arrived">Arrived (At NMACC Venue)</option>
+            <option value="Returned">Returned (Left Venue)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="editNgoNotes">Coordination Notes</label>
+          <textarea id="editNgoNotes" rows="3" placeholder="Enter special requests, delays, or F&B adjustments..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeEditNgoModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ------------------------------------------------------------ -->
+  <!-- MODAL: REGISTER NEW NGO -->
+  <!-- ------------------------------------------------------------ -->
+  <div id="addNgoModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Register New NGO Partner</h3>
+        <button class="modal-close" onclick="closeAddNgoModal()">&times;</button>
+      </div>
+      <form id="addNgoForm" style="display:flex; flex-direction:column; gap:1rem;">
+        <div class="form-group">
+          <label for="addNgoName">NGO Name</label>
+          <input type="text" id="addNgoName" required placeholder="e.g. Smile Foundation">
+        </div>
+        <div class="grid-2" style="gap:1rem;">
+          <div class="form-group">
+            <label for="addNgoCoordinator">Coordinator Name</label>
+            <input type="text" id="addNgoCoordinator" required placeholder="e.g. Ramesh Kumar">
+          </div>
+          <div class="form-group">
+            <label for="addNgoMobile">Mobile Number</label>
+            <input type="text" id="addNgoMobile" required placeholder="e.g. +91 98000 11122">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="addNgoAddress">Pick-up Address</label>
+          <input type="text" id="addNgoAddress" required placeholder="e.g. Central School Complex, Sector 4">
+        </div>
+        <div class="form-group">
+          <label for="addNgoCommitted">Committed Children count</label>
+          <input type="number" id="addNgoCommitted" required min="0" placeholder="e.g. 35">
+        </div>
+        <div class="form-group">
+          <label for="addNgoNotes">Special Instructions</label>
+          <textarea id="addNgoNotes" rows="2" placeholder="e.g. Special diets, bus parking requests..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeAddNgoModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Register NGO</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ------------------------------------------------------------ -->
+  <!-- MODAL: ADD CHECKLIST TASK -->
+  <!-- ------------------------------------------------------------ -->
+  <div id="addTaskModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Add Checklist Task: <span id="addTaskCategory" style="color:var(--accent-blue);"></span></h3>
+        <button class="modal-close" onclick="closeAddTaskModal()">&times;</button>
+      </div>
+      <form id="addTaskForm" style="display:flex; flex-direction:column; gap:1rem;">
+        <div class="form-group">
+          <label for="addTaskText">Task / Requirement Description</label>
+          <input type="text" id="addTaskText" required placeholder="e.g. Coordinate allergy list with catering lead">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeAddTaskModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Add Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ------------------------------------------------------------ -->
+  <!-- MODAL: ADD SERVICE CONTACT -->
+  <!-- ------------------------------------------------------------ -->
+  <div id="addContactModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Register Service Contact</h3>
+        <button class="modal-close" onclick="closeAddContactModal()">&times;</button>
+      </div>
+      <form id="addContactForm" style="display:flex; flex-direction:column; gap:1rem;">
+        <div class="form-group">
+          <label for="addContactName">Full Name</label>
+          <input type="text" id="addContactName" required placeholder="e.g. Suresh Patel">
+        </div>
+        <div class="grid-2" style="gap:1rem;">
+          <div class="form-group">
+            <label for="addContactRole">Role / Title</label>
+            <input type="text" id="addContactRole" required placeholder="e.g. F&B Assistant Manager">
+          </div>
+          <div class="form-group">
+            <label for="addContactDept">Department / Company</label>
+            <input type="text" id="addContactDept" required placeholder="e.g. NMACC Ops / Third Party Catering">
+          </div>
+        </div>
+        <div class="grid-2" style="gap:1rem;">
+          <div class="form-group">
+            <label for="addContactPhone">Phone Number</label>
+            <input type="text" id="addContactPhone" required placeholder="e.g. +91 99000 88877">
+          </div>
+          <div class="form-group">
+            <label for="addContactEmail">Email Address</label>
+            <input type="email" id="addContactEmail" required placeholder="e.g. suresh.patel@nmacc.com">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeAddContactModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Add Contact</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Script Imports -->
+  <script src="mockData.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
